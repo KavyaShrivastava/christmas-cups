@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Match the Christmas cups</title>
-<meta name="claude:search" content="A two-player Christmas party game about matching a hidden row of festive cups. Players swap two cups at a time and are told only how many are in the right place; the first to match the whole row wins. Take turns on one screen, or race on two phones with a shared code. Illustrated holiday kitchen with red ribbons. Similar to Mastermind or the cup matching challenge.">
+<meta name="claude:search" content="A two-player Christmas party game about matching a hidden row of festive cups. Players swap two cups at a time and are told only how many are in the right place; the first to match the whole row wins. Take turns on one screen, or race on two devices with a shared code. Illustrated holiday kitchen with red ribbons. Similar to Mastermind or the cup matching challenge.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
@@ -75,9 +75,9 @@ summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
 <div id="score">
 <label id="l0"><input id="p0" maxlength="14" aria-label="Player 1 name"><b id="w0"></b></label>
 <label id="l1"><input id="p1" maxlength="14" aria-label="Player 2 name"><b id="w1"></b></label></div>
-<div class="row"><span>Play on</span><button id="m-turns">One screen</button><button id="m-race">Two phones</button></div>
+<div class="row"><span>Play on</span><button id="m-turns">One screen</button><button id="m-race">Two devices</button></div>
 <div class="row" id="coderow"><span>Race code</span><input id="code" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Race code"><button id="use">Use this code</button><button id="fresh">New code</button>
-<p>Put the same code on both phones, count down together, then press Start. You both get the same puzzle, and the first to match it wins.</p></div>
+<p>Put the same code on both devices, count down together, then press Start. You both get the same puzzle, and the first to match it wins.</p></div>
 <div class="row"><span>Cups</span><button id="n5">5</button><button id="n6">6</button><button id="n7">7</button></div>
 <details open><summary>Rows tried so far</summary><ol id="log"></ol></details>
 </div></section>
@@ -126,7 +126,7 @@ function draw(){
   $('hid').innerHTML=(g.end?g.goal:g.row).map(c=>`<div${g.end?'':' style="visibility:hidden"'}>${cup(c)}</div>`).join('');
   $('box').className=g.end?'open':'';
   $('say').textContent=won?(race?'All matched!':who(g.turn)+' wins!'):g.end?'Revealed':race&&!g.live?'Ready?':WORD[k]+' right';
-  $('hint').textContent=won?`${g.swaps} ${g.swaps===1?'swap':'swaps'}${race?' in '+clock(g.time):''}. The hidden row is open below the cups.`:g.end?'That was the hidden row. No point this round.':race&&!g.live?'Check that both phones show the code '+g.code+'.':sel<0?'Tap two cups to swap them. You only find out how many are in the right place.':'Now tap the cup to swap it with.';
+  $('hint').textContent=won?`${g.swaps} ${g.swaps===1?'swap':'swaps'}${race?' in '+clock(g.time):''}. The hidden row is open below the cups.`:g.end?'That was the hidden row. No point this round.':race&&!g.live?'Check that both devices show the code '+g.code+'.':sel<0?'Tap two cups to swap them. You only find out how many are in the right place.':'Now tap the cup to swap it with.';
   $('start').hidden=!race||g.live||!!g.end;$('next').hidden=!g.end;$('give').hidden=!g.live;
   $('score').hidden=race;$('coderow').hidden=!race;
   for(const i of [0,1]){$('w'+i).textContent=g.wins[i];$('l'+i).className=g.live&&g.turn===i?'on':'';if(document.activeElement!==$('p'+i))$('p'+i).value=g.names[i]}
@@ -158,7 +158,7 @@ $('start').onclick=()=>{g.live=true;g.t0=Date.now();draw()};
 $('give').onclick=()=>{g.end='shown';g.live=false;sel=-1;g.time=Date.now()-g.t0;draw()};
 $('next').onclick=()=>{
   if(g.mode==='turns'){g.first=1-g.first;deal();return}
-  // Both phones step to the same next code, so a series needs only one shared code.
+  // Both devices step to the same next code, so a series needs only one shared code.
   const r=rng(g.code+'next');deal(g.n+Array.from({length:3},()=>AL[Math.floor(r()*AL.length)]).join(''));
 };
 $('fresh').onclick=()=>deal();
