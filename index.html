@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Match the Christmas cups</title>
-<meta name="claude:search" content="A two-player Christmas party game about matching a hidden row of festive cups. Players swap two cups at a time and are told only how many are in the right place; the first to match the whole row wins. Take turns on one screen, or race on two devices with a shared code. Illustrated holiday kitchen with red ribbons. Similar to Mastermind or the cup matching challenge.">
+<meta name="claude:search" content="A two-player Christmas party game about matching a hidden row of festive cups. Players swap cups and are told only how many are in the right place; the first to match the whole row wins. Take turns on one screen, or race live on two devices with an invite link. Illustrated holiday kitchen with red ribbons. Similar to Mastermind or the cup matching challenge.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <style>
@@ -49,7 +49,9 @@ h1{margin:0 auto;width:fit-content;max-width:100%;text-align:center;font-size:cl
 #score input{flex:1;width:0;height:44px;border:0;background:none;font-size:18px;font-weight:600;border-bottom:2px dashed currentColor;border-radius:0}
 #score b{font-size:34px;line-height:1}
 #code{width:120px;height:44px;border:0;border-radius:12px;background:var(--white);color:var(--ink);text-align:center;font-size:20px;font-weight:700;text-transform:uppercase}
-.row p{margin:0;flex:1 1 100%}
+#net{margin:0}#net:empty{display:none}#rcode{font-size:26px;letter-spacing:.08em;user-select:all}
+#rival{margin:8px auto 0;width:fit-content;max-width:100%;text-align:center;background:var(--white);padding:5px 16px;border-radius:99px;box-shadow:0 3px 0 #cdbda9;font-weight:600;overflow-wrap:anywhere}
+button:disabled{opacity:.55;cursor:default}#cups button:disabled{opacity:1}
 summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
 #log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:380px;overflow-y:auto}
 #log li{display:flex;align-items:center;gap:6px;background:var(--white);color:var(--ink);border-radius:10px;padding:6px 12px}
@@ -64,24 +66,27 @@ summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
 <div id="doors" aria-hidden="true"></div>
 <h1>Match the Christmas cups</h1>
 <p id="turn"></p>
+<p id="rival" hidden></p>
 <div id="stage">
 <div id="cups" role="group" aria-label="Your row of cups"></div>
 <div id="box"><div id="hid"></div><div id="clip"><svg id="cloth" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
 </div>
 <div id="counter"><p id="say" aria-live="polite"></p><p id="hint"></p><div id="acts">
-<button class="go" id="start">Start the race</button><button class="go" id="next">Next round</button><button id="give">Give up and reveal</button></div></div>
+<button class="go" id="done">I’m ready</button><button class="go" id="start">Start the race</button><button class="go" id="next">Next round</button><button id="give">Give up and reveal</button></div></div>
 </section>
 <section id="panel"><div>
 <div id="score">
 <label id="l0"><input id="p0" maxlength="14" aria-label="Player 1 name"><b id="w0"></b></label>
 <label id="l1"><input id="p1" maxlength="14" aria-label="Player 2 name"><b id="w1"></b></label></div>
 <div class="row"><span>Play on</span><button id="m-turns">One screen</button><button id="m-race">Two devices</button></div>
-<div class="row" id="coderow"><span>Race code</span><input id="code" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Race code"><button id="use">Use this code</button><button id="fresh">New code</button>
-<p>Put the same code on both devices, count down together, then press Start. You both get the same puzzle, and the first to match it wins.</p></div>
+<div class="row" id="lobby"><span>Race live</span><button id="host">Start a room</button><input id="code" maxlength="5" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="join">Join</button></div>
+<div class="row" id="room2"><span>Room</span><strong id="rcode"></strong><button id="copy">Copy invite link</button><button id="leave">Leave room</button></div>
+<p id="net" role="status"></p>
 <div class="row"><span>Cups</span><button id="n5">5</button><button id="n6">6</button><button id="n7">7</button></div>
 <details open><summary>Rows tried so far</summary><ol id="log"></ol></details>
 </div></section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -105,72 +110,234 @@ const WORD=['none','one','two','three','four','five','six','seven'],AL='ABCDEFGH
 const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 const mix=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const hits=(a,b)=>a.filter((x,i)=>x===b[i]).length;
-const newCode=n=>n+Array.from({length:3},()=>AL[Math.floor(Math.random()*AL.length)]).join('');
-const clock=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-let g={names:['Player 1','Player 2'],wins:[0,0],mode:'turns',n:5,first:0},sel=-1;
+const letters=n=>Array.from({length:n},()=>AL[Math.floor(Math.random()*AL.length)]).join('');
+const newSeed=n=>n+letters(6);
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const swaps=n=>`${n} ${n===1?'swap':'swaps'}`;
+const set=(i,t)=>{if($(i).textContent!==t)$(i).textContent=t};
+let g={names:['Player 1','Player 2'],wins:[0,0],mode:'turns',n:5,first:0,me:''},sel=-1;
 try{const s=JSON.parse(localStorage.getItem('cups'));if(s&&Array.isArray(s.names)&&Array.isArray(s.wins))g={...g,...s}}catch{}
-const save=()=>{try{localStorage.setItem('cups',JSON.stringify({names:g.names,wins:g.wins,mode:g.mode,n:g.n}))}catch{}};
+
+/* Live room. The host owns the puzzle, the score and who won. Both sides resend
+   their whole state every 2 seconds, so a dropped connection repairs itself. */
+let net=null,peer=null,conn=null,seen=0,dialed=0,note='',foe={name:'',k:0,swaps:0,tok:''};
+const isHost=()=>net?.role==='host',mine=()=>isHost()?0:1;
+const linked=()=>!!conn?.open&&Date.now()-seen<9000;
+const foeName=()=>foe.name||'Your opponent';
+const peerId=r=>'match-christmas-cups-'+r;
+
+const save=()=>{
+  try{localStorage.setItem('cups',JSON.stringify({names:g.names,wins:g.wins,mode:g.mode,n:g.n,me:g.me}))}catch{}
+  try{net?sessionStorage.setItem('cupsroom',JSON.stringify({net,g,foe})):sessionStorage.removeItem('cupsroom')}catch{}
+};
 const who=i=>g.names[i].trim()||'Player '+(i+1);
 
-function deal(code){
-  g.code=code||newCode(g.n);g.n=+g.code[0];
-  const r=rng(g.code),set=[...Array(g.n).keys()];
-  g.goal=mix(set,r);do g.row=mix(set,r);while(hits(g.row,g.goal)>1);
-  g.turn=g.first;g.swaps=0;g.end='';g.t0=0;g.time=0;g.live=g.mode==='turns';
-  g.log=[{row:[...g.row],k:hits(g.row,g.goal),by:'Start'}];sel=-1;$('code').value=g.code;save();draw();
+function setup(seed){
+  g.seed=seed;g.n=+seed[0];
+  const r=rng(seed),all=[...Array(g.n).keys()];
+  g.goal=mix(all,r);do g.row=mix(all,r);while(hits(g.row,g.goal)>1);
+  g.turn=g.first;g.swaps=0;g.end='';g.time=0;g.t0=Date.now();g.done=g.gave=false;g.live=g.mode==='turns';g.phase='lobby';
+  g.log=[{row:[...g.row],k:hits(g.row,g.goal),by:'Start'}];sel=-1;foe.k=g.log[0].k;foe.swaps=0;g.known=g.log[0].k;g.turns=0;g.from=String(g.row);
 }
+const deal=()=>{setup(newSeed(g.n));draw()};
+
 function draw(){
-  const race=g.mode==='race',k=hits(g.row,g.goal),won=g.end==='won';
+  const race=g.mode==='race';
   $('stage').style.setProperty('--n',g.n);
   $('cups').innerHTML=g.row.map((c,i)=>`<button data-i="${i}" aria-pressed="${i===sel}" aria-label="${CUPS[c].n}, place ${i+1}" ${g.live?'':'disabled'}>${cup(c)}</button>`).join('');
   $('hid').innerHTML=(g.end?g.goal:g.row).map(c=>`<div${g.end?'':' style="visibility:hidden"'}>${cup(c)}</div>`).join('');
   $('box').className=g.end?'open':'';
-  $('say').textContent=won?(race?'All matched!':who(g.turn)+' wins!'):g.end?'Revealed':race&&!g.live?'Ready?':WORD[k]+' right';
-  $('hint').textContent=won?`${g.swaps} ${g.swaps===1?'swap':'swaps'}${race?' in '+clock(g.time):''}. The hidden row is open below the cups.`:g.end?'That was the hidden row. No point this round.':race&&!g.live?'Check that both devices show the code '+g.code+'.':sel<0?'Tap two cups to swap them. You only find out how many are in the right place.':'Now tap the cup to swap it with.';
-  $('start').hidden=!race||g.live||!!g.end;$('next').hidden=!g.end;$('give').hidden=!g.live;
-  $('score').hidden=race;$('coderow').hidden=!race;
-  for(const i of [0,1]){$('w'+i).textContent=g.wins[i];$('l'+i).className=g.live&&g.turn===i?'on':'';if(document.activeElement!==$('p'+i))$('p'+i).value=g.names[i]}
   for(const m of ['turns','race'])$('m-'+m).setAttribute('aria-pressed',g.mode===m);
-  for(const n of [5,6,7])$('n'+n).setAttribute('aria-pressed',g.n===n);
-  $('log').innerHTML=race&&!g.t0?'':g.log.map(l=>`<li>${l.row.map(cup).join('')}<span></span></li>`).reverse().join('');
+  $('log').innerHTML=race&&g.phase==='lobby'?'':g.log.map(l=>`<li>${l.row.map(cup).join('')}<span></span></li>`).reverse().join('');
   [...$('log').querySelectorAll('span')].reverse().forEach((e,i)=>e.textContent=(g.log[i].by?g.log[i].by+': ':'')+WORD[g.log[i].k]+' right');
-  label();
+  save();text();
 }
-function label(){
-  $('turn').textContent=g.mode==='race'?`Code ${g.code}, ${clock(g.live?Date.now()-g.t0:g.time)}, ${g.swaps} ${g.swaps===1?'swap':'swaps'}`:g.end?'Round over':who(g.turn)+'’s turn';
+function text(){
+  const race=g.mode==='race',up=linked(),k=hits(g.row,g.goal),run=g.phase==='run',left=g.t0-Date.now();
+  let say=WORD[k]+' right',hint=sel<0?'Tap two cups to swap them. You only find out how many are in the right place.':'Now tap the cup to swap it with.',turn;
+  if(!race){
+    const moved=String(g.row)!==g.from;
+    turn=g.end?'Round over':who(g.turn)+'’s turn';
+    if(moved){say='How many right?';if(sel<0)hint='Keep swapping, or tap I’m ready to find out and end your turn.'}
+    else{say=WORD[g.known]+' right';if(sel<0)hint='Swap as many cups as you like, then tap I’m ready to find out how many are in the right place.'}
+    if(g.end==='won'){say=who(g.turn)+' wins!';hint=`Matched on turn ${g.turns}. The hidden row is open below the cups.`}
+    else if(g.end){say='Revealed';hint='That was the hidden row. No point this round.'}
+  }else if(!net){turn='Two devices';say='Race live';hint='Start a room below and send the invite link, or type in a code to join.'}
+  else if(g.end){
+    const w=g.winner===mine();turn='Round over';say=w?'You win!':foeName()+' wins!';
+    hint=g.how==='gave'?(w?foeName()+' gave up.':'You gave up.')+' That was the hidden row.':`${w?'You':foeName()} matched the row in ${swaps(g.wSwaps)} and ${clock(g.wTime)}.`;
+  }else if(run){
+    turn=`${clock(g.done?g.time:-left)}, ${swaps(g.swaps)}`;
+    if(g.done){say='All matched!';hint='Checking who was first…'}
+    else if(g.gave){say='You gave up';hint=''}
+    else if(left>0){say=String(Math.min(3,Math.ceil(left/1000)));hint='Get ready.'}
+    if(!up)hint='Connection lost. Reconnecting…';
+  }else{turn='Room '+net.room;say=up?'Ready?':isHost()?'Waiting…':'Joining…';
+    hint=up?foeName()+' is here. Either of you can start the race.':isHost()?'Send the invite link. The race can start once the other device joins.':'Connecting to the other device. Keep the game open on both.'}
+  set('turn',turn);set('say',say);set('hint',hint);
+  $('rival').hidden=!(race&&net&&run&&!g.end);set('rival',`${foeName()}: ${WORD[foe.k]} right, ${swaps(foe.swaps)}`);
+  $('start').hidden=!(race&&net&&g.phase==='lobby');$('next').hidden=!g.end;$('start').disabled=$('next').disabled=race&&!up;
+  $('give').hidden=!g.live;$('done').hidden=race||!g.live;$('done').disabled=String(g.row)===g.from;
+  $('lobby').hidden=!race||!!net;$('room2').hidden=!race||!net;set('rcode',net?.room||'');
+  set('net',!race?'':note||(net?(up?'Connected to '+foeName()+'.':isHost()?'Waiting for the other device.':'Looking for the room…'):''));
+  $('score').hidden=race&&!net;
+  const names=race?[g.me,up||foe.name?foeName():'Waiting…']:g.names,sc=race?(g.score||[0,0]):g.wins;
+  for(const i of [0,1]){
+    set('w'+i,String(race&&!isHost()?sc[1-i]:sc[i]));
+    $('l'+i).className=(race?g.end&&(g.winner===mine())===(i===0):g.live&&g.turn===i)?'on':'';
+    const p=$('p'+i);if(document.activeElement!==p&&p.value!==names[i])p.value=names[i];
+  }
+  $('p0').placeholder=race?'Your name':'';$('p1').readOnly=race;
+  for(const n of [5,6,7]){$('n'+n).setAttribute('aria-pressed',g.n===n);$('n'+n).disabled=race&&!!net&&(!isHost()||run)}
 }
 function tap(i){
   if(!g.live)return;
   if(sel<0||sel===i){sel=sel===i?-1:i;draw();$('cups').children[i].focus({preventScroll:true});return}
-  const a=sel,x=[a,i].map(j=>$('cups').children[j].getBoundingClientRect().left);
+  const a=sel,race=g.mode==='race',x=[a,i].map(j=>$('cups').children[j].getBoundingClientRect().left);
   [g.row[a],g.row[i]]=[g.row[i],g.row[a]];sel=-1;g.swaps++;
-  const k=hits(g.row,g.goal);
-  g.log.push({row:[...g.row],k,by:g.mode==='race'?'':who(g.turn)});
-  if(k===g.n){g.end='won';g.live=false;g.time=Date.now()-g.t0;if(g.mode==='turns'){g.wins[g.turn]++;save()}}
-  else if(g.mode==='turns')g.turn=1-g.turn;
+  if(race){
+    const k=hits(g.row,g.goal);g.log.push({row:[...g.row],k,by:''});
+    if(k===g.n){g.live=false;g.time=Date.now()-g.t0;g.done=true;if(isHost())settle(0,'match',g.time,g.swaps)}
+  }
+  if(race)tell();
   draw();
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const d=x[0]-x[1];
     [[i,d],[a,-d]].forEach(([j,v])=>$('cups').children[j].animate([{transform:`translateX(${v}px)`},{transform:`translate(${v/2}px,-26px)`},{transform:'none'}],{duration:360,easing:'ease-in-out'}))}
-  if(!g.end)$('cups').children[i].focus({preventScroll:true});else $('next').focus({preventScroll:true});
+  if(g.live)$('cups').children[i].focus({preventScroll:true});else if(g.end)$('next').focus({preventScroll:true});
 }
+
+// One screen: a turn is any number of swaps, and only I’m ready reveals the count.
+function check(){
+  if(!g.live||String(g.row)===g.from)return;
+  const k=hits(g.row,g.goal);
+  sel=-1;g.turns++;g.known=k;g.from=String(g.row);g.log.push({row:[...g.row],k,by:who(g.turn)});
+  if(k===g.n){g.live=false;g.end='won';g.wins[g.turn]++}else g.turn=1-g.turn;
+  draw();if(g.end)$('next').focus({preventScroll:true});
+}
+
+function send(m,c=conn){try{if(c?.open)c.send(m)}catch{}}
+function tell(){
+  if(!net)return;
+  const m={t:'me',tok:net.tok,name:g.me.trim(),seed:g.seed,k:hits(g.row,g.goal),swaps:g.swaps,done:g.done,gave:g.gave,time:g.time};
+  if(isHost())m.s={seed:g.seed,phase:g.phase,el:Date.now()-g.t0,score:g.score,winner:g.winner,how:g.how,wTime:g.wTime,wSwaps:g.wSwaps};
+  send(m);
+}
+function settle(w,how,time,n){
+  if(g.phase!=='run')return;
+  g.phase='over';g.end='won';g.live=false;sel=-1;g.winner=w;g.how=how;g.wTime=time;g.wSwaps=n;g.score[w]++;
+}
+function newRound(){setup(newSeed(g.n));g.phase='run';g.t0=Date.now()+3200;note='';tell();draw()}
+const num=(v,max)=>Math.max(0,Math.min(max,Math.floor(+v)||0));
+function hear(m){
+  if(m.t==='bye'){
+    const n=foeName()+' left the room.';
+    if(!isHost()){leave(n);return}
+    conn=null;foe={name:'',k:0,swaps:0,tok:''};g.score=[0,0];setup(newSeed(g.n));note=n;draw();return;
+  }
+  if(m.t==='full'){leave('That room already has two players.');return}
+  if(m.t==='go'){if(isHost()&&g.phase!=='run')newRound();return}
+  if(m.t!=='me')return;
+  foe.name=String(m.name||'').slice(0,14);
+  let redraw=false;const s=m.s;
+  if(!isHost()&&s&&/^[567][A-Z]{6}$/.test(s.seed)){
+    if(s.seed!==g.seed){setup(s.seed);g.t0=Date.now()-(+s.el||0);redraw=true;note=''}
+    if(s.phase!==g.phase&&['lobby','run','over'].includes(s.phase)){
+      g.phase=s.phase;redraw=true;
+      if(s.phase==='over'){g.end='won';g.live=false;sel=-1;g.winner=s.winner===1?1:0;g.how=s.how==='gave'?'gave':'match';g.wTime=num(s.wTime,1e8);g.wSwaps=num(s.wSwaps,9999)}
+    }
+    if(Array.isArray(s.score))g.score=[num(s.score[0],9999),num(s.score[1],9999)];
+  }
+  if(m.seed===g.seed){
+    foe.k=num(m.k,g.n);foe.swaps=num(m.swaps,9999);
+    if(isHost()&&g.phase==='run'&&(m.done||m.gave)){m.done?settle(1,'match',num(m.time,1e8),foe.swaps):settle(0,'gave',0,0);tell();redraw=true}
+  }
+  redraw?draw():text();
+}
+function wire(c){
+  c.on('open',()=>{if(net&&!isHost()&&c===conn){seen=Date.now();note='';tell();text()}});
+  c.on('data',m=>{
+    if(!net||!m||typeof m!=='object')return;
+    if(isHost()&&c!==conn){
+      if(m.t!=='me')return;
+      const tok=String(m.tok);
+      if(linked()&&tok!==foe.tok){send({t:'full'},c);return}
+      const old=conn;conn=c;old?.close();
+      if(tok!==foe.tok){foe={name:'',k:0,swaps:0,tok};g.score=[0,0];setup(newSeed(g.n));draw()}
+      note='';seen=Date.now();hear(m);tell();return;
+    }
+    if(c===conn){seen=Date.now();hear(m)}
+  });
+  c.on('close',()=>{if(c===conn){conn=null;text()}});
+  c.on('error',()=>{});
+}
+function dial(){
+  if(!net||linked())return;
+  if(typeof Peer==='undefined'){note='The live connection could not load. Check your internet and refresh.';text();return}
+  dialed=Date.now();
+  if(!peer||peer.destroyed){
+    const p=peer=isHost()?new Peer(peerId(net.room)):new Peer();
+    p.on('open',()=>{if(p!==peer||!net)return;net.opened=true;note='';if(isHost()){save();text()}else call()});
+    p.on('connection',c=>{if(p===peer&&isHost())wire(c)});
+    p.on('disconnected',()=>{});
+    p.on('error',e=>{
+      if(p!==peer||!net)return;
+      if(e.type==='unavailable-id'&&!net.opened){p.destroy();openRoom();return}
+      if(e.type==='peer-unavailable')note='No open room with that code yet. Still trying…';
+      else if(['network','server-error','socket-error','socket-closed'].includes(e.type))note='Trouble reaching the connection server. Still trying…';
+      text();
+    });
+  }else if(peer.disconnected)peer.reconnect();
+  else if(!isHost()&&peer.open)call();
+}
+function call(){if(!net||linked())return;const old=conn;conn=peer.connect(peerId(net.room),{reliable:true,serialization:'json'});old?.close();if(conn)wire(conn)}
+function enter(role,room){
+  if(net)leave('');
+  g.mode='race';net={role,room,tok:letters(12),opened:false};foe={name:'',k:0,swaps:0,tok:''};note='';seen=0;g.score=[0,0];
+  history.replaceState(null,'','#'+room);deal();dial();
+}
+const openRoom=()=>enter('host',letters(5));
+function leave(why){
+  send({t:'bye'});const p=peer;setTimeout(()=>p?.destroy(),400);
+  net=peer=conn=null;foe={name:'',k:0,swaps:0,tok:''};note=why||'';g.score=[0,0];
+  history.replaceState(null,'',location.pathname);deal();
+}
+
 $('cups').onclick=e=>{const b=e.target.closest('button');if(b)tap(+b.dataset.i)};
-$('start').onclick=()=>{g.live=true;g.t0=Date.now();draw()};
-$('give').onclick=()=>{g.end='shown';g.live=false;sel=-1;g.time=Date.now()-g.t0;draw()};
-$('next').onclick=()=>{
-  if(g.mode==='turns'){g.first=1-g.first;deal();return}
-  // Both devices step to the same next code, so a series needs only one shared code.
-  const r=rng(g.code+'next');deal(g.n+Array.from({length:3},()=>AL[Math.floor(r()*AL.length)]).join(''));
+const go=()=>{if(!linked())return;isHost()?newRound():send({t:'go'})};
+$('done').onclick=check;
+$('start').onclick=go;
+$('next').onclick=()=>{if(g.mode==='race')go();else{g.first=1-g.first;deal()}};
+$('give').onclick=()=>{
+  g.live=false;sel=-1;
+  if(g.mode==='race'){g.gave=true;if(isHost())settle(1,'gave',0,0);tell()}else g.end='shown';
+  draw();
 };
-$('fresh').onclick=()=>deal();
-$('use').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(/^[567][A-Z]{3}$/.test(c))deal(c);else{$('say').textContent='Check the code';$('hint').textContent='A code is 5, 6 or 7 followed by three letters, like 5KTR.'}};
-$('code').onkeydown=e=>{if(e.key==='Enter')$('use').click()};
-for(const m of ['turns','race'])$('m-'+m).onclick=()=>{if(g.mode!==m){g.mode=m;deal()}};
-for(const n of [5,6,7])$('n'+n).onclick=()=>{if(g.n!==n){g.n=n;deal()}};
-for(const i of [0,1]){$('p'+i).oninput=e=>{g.names[i]=e.target.value;save();label()};$('p'+i).onfocus=e=>e.target.select()}
-setInterval(()=>{if(g.live&&g.mode==='race')label()},500);
-const hot=window.claude?.hot;
-hot?.snapshot(()=>g);
-const boot=d=>{if(d&&d.goal){g=d;$('code').value=g.code;draw()}else deal()};
-hot?.ready?hot.ready(boot):boot(hot?.data);
+$('host').onclick=openRoom;
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(/^[A-Z]{5}$/.test(c))enter('guest',c);else{note='A room code is five letters.';text()}};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('leave').onclick=()=>leave('You left the room.');
+$('copy').onclick=async()=>{
+  const u=location.origin+location.pathname+'#'+net.room;
+  try{await navigator.clipboard.writeText(u);set('copy','Copied');setTimeout(()=>set('copy','Copy invite link'),1800)}catch{note='Send this link: '+u;text()}
+};
+for(const m of ['turns','race'])$('m-'+m).onclick=()=>{if(g.mode!==m){if(net)leave('');note='';g.mode=m;deal()}};
+for(const n of [5,6,7])$('n'+n).onclick=()=>{if(g.n!==n){g.n=n;deal();tell()}};
+for(const i of [0,1]){
+  $('p'+i).oninput=e=>{if(g.mode==='race'){if(i===0){g.me=e.target.value;tell()}}else g.names[i]=e.target.value;save();text()};
+  $('p'+i).onfocus=e=>e.target.select();
+}
+setInterval(()=>{
+  if(g.mode!=='race'||!net)return;
+  if(g.phase==='run'&&!g.live&&!g.done&&!g.gave&&Date.now()>=g.t0){g.live=true;draw()}else text();
+},200);
+setInterval(()=>{if(!net)return;tell();if(isHost()?(!peer||peer.destroyed||peer.disconnected):!linked()&&Date.now()-dialed>6000)dial()},2000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net){tell();dial()}});
+const inUrl=()=>{const h=location.hash.slice(1).toUpperCase();return /^[A-Z]{5}$/.test(h)?h:''};
+addEventListener('hashchange',()=>{const h=inUrl();if(h&&h!==net?.room)enter('guest',h)});
+
+let old=null;try{old=JSON.parse(sessionStorage.getItem('cupsroom'))}catch{}
+if(old?.net&&old.g?.goal&&(!inUrl()||inUrl()===old.net.room)){net=old.net;g=old.g;foe=old.foe;draw();dial()}
+else if(inUrl())enter('guest',inUrl());
+else deal();
 }
 </script></body></html>
