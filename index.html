@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Match the Christmas cups</title>
+<meta name="claude:search" content="A two-player Christmas party game about matching a hidden row of festive cups. Players swap two cups at a time and are told only how many are in the right place; the first to match the whole row wins. Take turns on one screen, or race on two phones with a shared code. Illustrated holiday kitchen with red ribbons. Similar to Mastermind or the cup matching challenge.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--red:#c4122f;--deep:#8d0b21;--ink:#35141a;--wall:#f6efe6;--white:#fffdfa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--red);color:var(--ink);font:500 16px/1.45 Fredoka,"Trebuchet MS",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--white);font-weight:600}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #14588c;outline-offset:2px}
+[hidden]{display:none!important}
+/* kitchen */
+#room{position:relative;background:var(--wall);padding:20px 16px 0;overflow:hidden;isolation:isolate}
+#doors{position:absolute;inset:0 0 auto;height:270px;z-index:-1;display:flex;justify-content:center;gap:6px;background:#dcd0c0}
+#doors svg{flex:0 0 210px;height:264px}
+h1{margin:0 auto;width:fit-content;max-width:100%;text-align:center;font-size:clamp(28px,6vw,42px);line-height:1.05;font-weight:700;background:var(--white);padding:10px 20px 12px;border-radius:14px;box-shadow:0 4px 0 #cdbda9}
+#turn{margin:14px auto 0;width:fit-content;max-width:100%;text-align:center;background:var(--deep);color:#fff;padding:7px 18px;border-radius:99px;font-size:18px;font-weight:600;overflow-wrap:anywhere}
+#stage{max-width:680px;margin:56px auto 0;position:relative}
+#cups,#hid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:clamp(2px,1vw,10px);padding:0 clamp(8px,3vw,26px)}
+#cups button{background:none;padding:0;border-radius:10px;min-height:0;line-height:0;transition:transform .15s;touch-action:manipulation}
+#cups button:hover:not(:disabled){transform:translateY(-5px)}
+#cups button[aria-pressed=true]{transform:translateY(-22px)}
+#cups button:disabled{cursor:default}
+.cup{width:100%;height:auto;display:block}
+#box{position:relative;background:#e2d7c8;border:clamp(9px,2vw,15px) solid var(--white);border-radius:6px;box-shadow:0 12px 0 -2px #cbbba7,inset 0 12px 0 #cabba6;padding:22px 0 0}
+#box .cup{visibility:visible}
+#cloth{position:absolute;inset:0;width:100%;height:100%;transition:transform .7s ease-in}
+.open #cloth{transform:translateY(-104%)}
+#clip{position:absolute;inset:0;overflow:hidden}
+#counter{margin:0 -16px;padding:26px 16px 24px;background:#ece7e1;margin-top:-12px;border-top:3px solid #fff;position:relative;z-index:-1;text-align:center}
+#say{margin:0;min-height:1.1em;font-size:clamp(34px,8vw,52px);line-height:1.1;font-weight:700;color:#fff;paint-order:stroke;-webkit-text-stroke:6px var(--ink);overflow-wrap:anywhere}
+#hint{margin:6px auto 0;max-width:46ch}
+#acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+#acts button{box-shadow:0 3px 0 #cbbba7}
+#acts .go{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--deep)}
+/* panel */
+#panel{color:#fff;padding:26px 16px 44px}
+#panel>div{max-width:680px;margin:auto;display:grid;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>span{flex:0 0 88px}
+.row button{background:var(--deep);color:#fff}
+.row button[aria-pressed=true]{background:var(--white);color:var(--ink)}
+#score{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#score label{display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:14px;padding:8px 14px}
+#score label.on{background:var(--white);color:var(--ink)}
+#score input{flex:1;width:0;height:44px;border:0;background:none;font-size:18px;font-weight:600;border-bottom:2px dashed currentColor;border-radius:0}
+#score b{font-size:34px;line-height:1}
+#code{width:120px;height:44px;border:0;border-radius:12px;background:var(--white);color:var(--ink);text-align:center;font-size:20px;font-weight:700;text-transform:uppercase}
+.row p{margin:0;flex:1 1 100%}
+summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:600}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:380px;overflow-y:auto}
+#log li{display:flex;align-items:center;gap:6px;background:var(--white);color:var(--ink);border-radius:10px;padding:6px 12px}
+#log .cup{width:26px}
+#log span{margin-left:auto;text-align:right;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="k"><path d="M5 9H95L81 162Q80 168 74 168H26Q20 168 19 162Z"/></clipPath></defs></svg>
+<main>
+<section id="room">
+<div id="doors" aria-hidden="true"></div>
+<h1>Match the Christmas cups</h1>
+<p id="turn"></p>
+<div id="stage">
+<div id="cups" role="group" aria-label="Your row of cups"></div>
+<div id="box"><div id="hid"></div><div id="clip"><svg id="cloth" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+</div>
+<div id="counter"><p id="say" aria-live="polite"></p><p id="hint"></p><div id="acts">
+<button class="go" id="start">Start the race</button><button class="go" id="next">Next round</button><button id="give">Give up and reveal</button></div></div>
+</section>
+<section id="panel"><div>
+<div id="score">
+<label id="l0"><input id="p0" maxlength="14" aria-label="Player 1 name"><b id="w0"></b></label>
+<label id="l1"><input id="p1" maxlength="14" aria-label="Player 2 name"><b id="w1"></b></label></div>
+<div class="row"><span>Play on</span><button id="m-turns">One screen</button><button id="m-race">Two phones</button></div>
+<div class="row" id="coderow"><span>Race code</span><input id="code" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Race code"><button id="use">Use this code</button><button id="fresh">New code</button>
+<p>Put the same code on both phones, count down together, then press Start. You both get the same puzzle, and the first to match it wins.</p></div>
+<div class="row"><span>Cups</span><button id="n5">5</button><button id="n6">6</button><button id="n7">7</button></div>
+<details open><summary>Rows tried so far</summary><ol id="log"></ol></details>
+</div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const eyes=(y,a=36,b=64)=>`<circle cx="${a}" cy="${y}" r="4.5" fill="#2b1613"/><circle cx="${b}" cy="${y}" r="4.5" fill="#2b1613"/>`;
+const belt=y=>`<path d="M0 ${y}H100V${y+15}H0Z" fill="#231a1c"/><path d="M39 ${y-2}H61V${y+17}H39Z" fill="#f2b632"/><path d="M45 ${y+4}H55V${y+11}H45Z" fill="#231a1c"/>`;
+const scarf=(y,a,b)=>`<path d="M0 ${y}H100V${y+16}H0ZM60 ${y+10}H78L74 ${y+50}H58Z" fill="${a}"/><path d="M14 ${y}h8v16h-8zM32 ${y}h8v16h-8zM50 ${y}h8v16h-8zM68 ${y}h8v16h-8zM86 ${y}h8v16h-8zM60 ${y+24}h16v7H59zM60 ${y+38}h15v6H59z" fill="${b}"/>`;
+const holly=(x,y)=>`<path d="M${x} ${y}q-9-12-19-3q7 10 19 3q9-12 19-3q-7 10-19 3" fill="#1f8a3f"/><circle cx="${x-3}" cy="${y+1}" r="4" fill="#d0142c"/><circle cx="${x+4}" cy="${y+2}" r="4" fill="#d0142c"/>`;
+const CUPS=[
+{n:'Snowman',c:'#fdfdfd',a:`<circle cx="34" cy="38" r="5" fill="#222"/><path d="M58 38q7-8 14 0" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/><path d="M52 47L22 55Q30 62 52 57Z" fill="#f47a20"/><circle cx="74" cy="57" r="8" fill="#ffb3b8"/><path d="M36 69q16 12 30-2" fill="none" stroke="#222" stroke-width="4" stroke-linecap="round"/>${scarf(88,'#2f7fc4','#d6ecfb')}`},
+{n:'Gingerbread',c:'#ee7b1c',a:`<path d="M0 36q8-12 16 0t16 0t16 0t16 0t16 0t16 0t16 0" fill="none" stroke="#fff3e2" stroke-width="6"/><path d="M70 32l-15-10v20zM70 32l15-10v20z" fill="#d0142c"/><circle cx="70" cy="32" r="5" fill="#9c0d20"/>${eyes(84)}<path d="M28 104q22 24 44 0" fill="none" stroke="#fff3e2" stroke-width="6" stroke-linecap="round"/>`},
+{n:'Reindeer',c:'#8a3a22',a:`<path d="M30 58q-14-10-14-28M20 44l-9-6M70 58q14-10 14-28M80 44l9-6" fill="none" stroke="#d99a5b" stroke-width="5" stroke-linecap="round"/><path d="M28 52Q34 28 58 26Q70 36 72 52Z" fill="#d0142c"/><path d="M26 49H74V58H26Z" fill="#fff"/><circle cx="59" cy="26" r="6" fill="#fff"/>${eyes(72)}<ellipse cx="50" cy="84" rx="9" ry="7" fill="#e88a5a"/>${scarf(100,'#fff','#d0142c')}`},
+{n:'Elf',c:'#27963f',a:`<path d="M0 0H100V28L88 52L75 28L62 52L50 28L38 52L25 28L12 52L0 28Z" fill="#c4202f"/><circle cx="50" cy="72" r="6" fill="#d0142c"/><circle cx="50" cy="94" r="6" fill="#d0142c"/>${belt(112)}`},
+{n:'Santa',c:'#fdfdfd',a:`<path d="M0 0H100V20H0Z" fill="#d0142c"/><path d="M0 48H100V100Q50 128 0 100Z" fill="#f8b196"/><path d="M0 24q8-10 17 0t17 0t17 0t17 0t17 0t17 0V48q-8 8-17 0t-17 0t-17 0t-17 0t-17 0t-17 0Z" fill="#fff"/>${holly(50,32)}${eyes(68)}<circle cx="24" cy="84" r="8" fill="#ee7f7a"/><circle cx="76" cy="84" r="8" fill="#ee7f7a"/><path d="M50 90Q30 84 18 104Q38 112 50 98Q62 112 82 104Q70 84 50 90" fill="#fff"/><circle cx="50" cy="84" r="9" fill="#d0142c"/><path d="M41 106H59Q57 120 50 120Q43 120 41 106" fill="#7c1420"/>`},
+{n:'Santa suit',c:'#d3162e',a:`<path d="M10 0H90Q92 50 78 58Q74 78 62 72Q50 94 40 73Q26 78 22 58Q8 50 10 0" fill="#fff"/><path d="M24 0H76Q74 30 50 30Q26 30 24 0" fill="#f8b196"/>${belt(110)}`},
+{n:'Christmas tree',c:'#14588c',a:`<path d="M50 34L72 72H62L80 104H66L84 132H16L34 104H20L38 72H28Z" fill="#2fae57"/><path d="M43 132H57V150H43Z" fill="#7b4522"/><path d="M50 20l4 10h10l-8 7l3 10l-9-6l-9 6l3-10l-8-7h10z" fill="#ffd34d"/><circle cx="42" cy="82" r="5" fill="#ff5a66"/><circle cx="59" cy="92" r="5" fill="#ffd34d"/><circle cx="36" cy="118" r="5" fill="#ffd34d"/><circle cx="63" cy="119" r="5" fill="#ff5a66"/><circle cx="17" cy="50" r="3" fill="#fff"/><circle cx="83" cy="58" r="3" fill="#fff"/>`}];
+const cup=i=>`<svg class="cup" viewBox="0 0 100 172" aria-hidden="true"><g clip-path="url(#k)"><path d="M0 0H100V172H0Z" fill="${CUPS[i].c}"/>${CUPS[i].a}<path d="M78 0H100V172H64Z" fill="#30101a" opacity=".13"/><path d="M12 14L20 14L30 160L25 160Z" fill="#fff" opacity=".3"/></g><rect x="2" y="3" width="96" height="9" rx="4.5" fill="${CUPS[i].c}" stroke="#30101a" stroke-opacity=".22" stroke-width="2"/></svg>`;
+$('doors').innerHTML=Array(7).fill(`<svg viewBox="0 0 210 264"><path d="M0 0H210V264H0Z" fill="#fbf7f1"/><path d="M22 0V240H188V0" fill="none" stroke="#e4d9ca" stroke-width="5"/><path d="M92 0H118V264H92Z" fill="#c4122f"/><path d="M110 0H118V264H110Z" fill="#a00e26"/><path d="M103 150L70 208L88 204L96 216L108 158L122 216L128 203L146 206Z" fill="#a00e26"/><path d="M105 146Q64 108 52 134Q46 166 105 150Q164 166 158 134Q146 108 105 146" fill="#d8193a"/><circle cx="105" cy="148" r="11" fill="#8d0b21"/></svg>`).join('');
+$('cloth').innerHTML=`<path d="M0 0H600V200H0Z" fill="#c4122f"/>${Array.from({length:10},(_,i)=>`<path d="M${i*60+34} 0H${i*60+58}L${i*60+52} 200H${i*60+40}Z" fill="#a50f27"/>`).join('')}<path d="M0 176H600V200H0Z" fill="#fffdfa"/>`;
+
+const WORD=['none','one','two','three','four','five','six','seven'],AL='ABCDEFGHJKLMNPQRSTUVWXYZ';
+const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const mix=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const hits=(a,b)=>a.filter((x,i)=>x===b[i]).length;
+const newCode=n=>n+Array.from({length:3},()=>AL[Math.floor(Math.random()*AL.length)]).join('');
+const clock=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let g={names:['Player 1','Player 2'],wins:[0,0],mode:'turns',n:5,first:0},sel=-1;
+try{const s=JSON.parse(localStorage.getItem('cups'));if(s&&Array.isArray(s.names)&&Array.isArray(s.wins))g={...g,...s}}catch{}
+const save=()=>{try{localStorage.setItem('cups',JSON.stringify({names:g.names,wins:g.wins,mode:g.mode,n:g.n}))}catch{}};
+const who=i=>g.names[i].trim()||'Player '+(i+1);
+
+function deal(code){
+  g.code=code||newCode(g.n);g.n=+g.code[0];
+  const r=rng(g.code),set=[...Array(g.n).keys()];
+  g.goal=mix(set,r);do g.row=mix(set,r);while(hits(g.row,g.goal)>1);
+  g.turn=g.first;g.swaps=0;g.end='';g.t0=0;g.time=0;g.live=g.mode==='turns';
+  g.log=[{row:[...g.row],k:hits(g.row,g.goal),by:'Start'}];sel=-1;$('code').value=g.code;save();draw();
+}
+function draw(){
+  const race=g.mode==='race',k=hits(g.row,g.goal),won=g.end==='won';
+  $('stage').style.setProperty('--n',g.n);
+  $('cups').innerHTML=g.row.map((c,i)=>`<button data-i="${i}" aria-pressed="${i===sel}" aria-label="${CUPS[c].n}, place ${i+1}" ${g.live?'':'disabled'}>${cup(c)}</button>`).join('');
+  $('hid').innerHTML=(g.end?g.goal:g.row).map(c=>`<div${g.end?'':' style="visibility:hidden"'}>${cup(c)}</div>`).join('');
+  $('box').className=g.end?'open':'';
+  $('say').textContent=won?(race?'All matched!':who(g.turn)+' wins!'):g.end?'Revealed':race&&!g.live?'Ready?':WORD[k]+' right';
+  $('hint').textContent=won?`${g.swaps} ${g.swaps===1?'swap':'swaps'}${race?' in '+clock(g.time):''}. The hidden row is open below the cups.`:g.end?'That was the hidden row. No point this round.':race&&!g.live?'Check that both phones show the code '+g.code+'.':sel<0?'Tap two cups to swap them. You only find out how many are in the right place.':'Now tap the cup to swap it with.';
+  $('start').hidden=!race||g.live||!!g.end;$('next').hidden=!g.end;$('give').hidden=!g.live;
+  $('score').hidden=race;$('coderow').hidden=!race;
+  for(const i of [0,1]){$('w'+i).textContent=g.wins[i];$('l'+i).className=g.live&&g.turn===i?'on':'';if(document.activeElement!==$('p'+i))$('p'+i).value=g.names[i]}
+  for(const m of ['turns','race'])$('m-'+m).setAttribute('aria-pressed',g.mode===m);
+  for(const n of [5,6,7])$('n'+n).setAttribute('aria-pressed',g.n===n);
+  $('log').innerHTML=race&&!g.t0?'':g.log.map(l=>`<li>${l.row.map(cup).join('')}<span></span></li>`).reverse().join('');
+  [...$('log').querySelectorAll('span')].reverse().forEach((e,i)=>e.textContent=(g.log[i].by?g.log[i].by+': ':'')+WORD[g.log[i].k]+' right');
+  label();
+}
+function label(){
+  $('turn').textContent=g.mode==='race'?`Code ${g.code}, ${clock(g.live?Date.now()-g.t0:g.time)}, ${g.swaps} ${g.swaps===1?'swap':'swaps'}`:g.end?'Round over':who(g.turn)+'’s turn';
+}
+function tap(i){
+  if(!g.live)return;
+  if(sel<0||sel===i){sel=sel===i?-1:i;draw();$('cups').children[i].focus({preventScroll:true});return}
+  const a=sel,x=[a,i].map(j=>$('cups').children[j].getBoundingClientRect().left);
+  [g.row[a],g.row[i]]=[g.row[i],g.row[a]];sel=-1;g.swaps++;
+  const k=hits(g.row,g.goal);
+  g.log.push({row:[...g.row],k,by:g.mode==='race'?'':who(g.turn)});
+  if(k===g.n){g.end='won';g.live=false;g.time=Date.now()-g.t0;if(g.mode==='turns'){g.wins[g.turn]++;save()}}
+  else if(g.mode==='turns')g.turn=1-g.turn;
+  draw();
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const d=x[0]-x[1];
+    [[i,d],[a,-d]].forEach(([j,v])=>$('cups').children[j].animate([{transform:`translateX(${v}px)`},{transform:`translate(${v/2}px,-26px)`},{transform:'none'}],{duration:360,easing:'ease-in-out'}))}
+  if(!g.end)$('cups').children[i].focus({preventScroll:true});else $('next').focus({preventScroll:true});
+}
+$('cups').onclick=e=>{const b=e.target.closest('button');if(b)tap(+b.dataset.i)};
+$('start').onclick=()=>{g.live=true;g.t0=Date.now();draw()};
+$('give').onclick=()=>{g.end='shown';g.live=false;sel=-1;g.time=Date.now()-g.t0;draw()};
+$('next').onclick=()=>{
+  if(g.mode==='turns'){g.first=1-g.first;deal();return}
+  // Both phones step to the same next code, so a series needs only one shared code.
+  const r=rng(g.code+'next');deal(g.n+Array.from({length:3},()=>AL[Math.floor(r()*AL.length)]).join(''));
+};
+$('fresh').onclick=()=>deal();
+$('use').onclick=()=>{const c=$('code').value.trim().toUpperCase();if(/^[567][A-Z]{3}$/.test(c))deal(c);else{$('say').textContent='Check the code';$('hint').textContent='A code is 5, 6 or 7 followed by three letters, like 5KTR.'}};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('use').click()};
+for(const m of ['turns','race'])$('m-'+m).onclick=()=>{if(g.mode!==m){g.mode=m;deal()}};
+for(const n of [5,6,7])$('n'+n).onclick=()=>{if(g.n!==n){g.n=n;deal()}};
+for(const i of [0,1]){$('p'+i).oninput=e=>{g.names[i]=e.target.value;save();label()};$('p'+i).onfocus=e=>e.target.select()}
+setInterval(()=>{if(g.live&&g.mode==='race')label()},500);
+const hot=window.claude?.hot;
+hot?.snapshot(()=>g);
+const boot=d=>{if(d&&d.goal){g=d;$('code').value=g.code;draw()}else deal()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
